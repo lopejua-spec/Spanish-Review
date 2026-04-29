@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animal Learning Game</title>
+
+<style>
+body{
+  font-family: Arial;
+  background: linear-gradient(to bottom, #aee1ff, #ffffff);
+  text-align:center;
+}
+
+h1{
+  font-size:32px;
+}
+
+#topbar{
+  font-size:22px;
+  margin:10px;
+}
+
+#stars{
+  color:gold;
+  font-size:28px;
+}
+
+#level{
+  margin-left:10px;
+}
+
+#question{
+  font-size:26px;
+  margin:15px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap:20px;
+  padding:20px;
+}
+
+.card{
+  background:white;
+  border-radius:20px;
+  padding:15px;
+  box-shadow:0 5px 12px rgba(0,0,0,0.2);
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.card:hover{
+  transform:scale(1.1);
+}
+
+.card img{
+  width:100%;
+  height:140px;
+  object-fit:contain;
+}
+
+.name{
+  font-size:22px;
+  font-weight:bold;
+}
+
+button{
+  font-size:22px;
+  padding:15px 25px;
+  border:none;
+  border-radius:15px;
+  background:#ff7b00;
+  color:white;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#cc6200;
+}
+
+/* Confetti */
+.confetti{
+  position:fixed;
+  width:10px;
+  height:10px;
+  background:red;
+  top:0;
+  animation:fall 2s linear forwards;
+}
+
+@keyframes fall{
+  to{
+    transform:translateY(100vh) rotate(360deg);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🐾 Animal Learning Game</h1>
+
+<div id="topbar">
+  <span id="stars">⭐ 0</span>
+  <span id="level">Level: 1</span>
+</div>
+
+<div id="question">Press Start</div>
+<button onclick="startGame()">Start Game</button>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const animals = [
+  {en:"Dog", es:"Perro", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f436.svg", sound:"https://www.soundjay.com/animal/dog-bark.mp3"},
+  {en:"Cat", es:"Gato", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f431.svg", sound:"https://www.soundjay.com/animal/cat-meow.mp3"},
+  {en:"Cow", es:"Vaca", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f42e.svg", sound:"https://www.soundjay.com/animal/cow-moo.mp3"},
+  {en:"Horse", es:"Caballo", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f434.svg", sound:"https://www.soundjay.com/animal/horse-neigh.mp3"},
+  {en:"Chicken", es:"Pollo", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f414.svg", sound:"https://www.soundjay.com/animal/chicken-cluck.mp3"},
+  {en:"Turkey", es:"Pavo", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f983.svg", sound:"https://www.soundjay.com/animal/turkey-gobble.mp3"},
+  {en:"Duck", es:"Pato", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f986.svg", sound:"https://www.soundjay.com/animal/duck-quack.mp3"},
+  {en:"Sheep", es:"Oveja", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f411.svg", sound:"https://www.soundjay.com/animal/sheep-baa.mp3"},
+  {en:"Rabbit", es:"Conejo", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f430.svg", sound:"https://www.soundjay.com/animal/rabbit.mp3"},
+  {en:"Pig", es:"Cerdo", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f437.svg", sound:"https://www.soundjay.com/animal/pig-oink.mp3"},
+  {en:"Frog", es:"Rana", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f438.svg", sound:"https://www.soundjay.com/animal/frog-croak.mp3"},
+  {en:"Monkey", es:"Mono", img:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f412.svg", sound:"https://www.soundjay.com/animal/monkey.mp3"}
+];
+
+let stars = 0;
+let level = 1;
+let correct = "";
+
+const grid = document.getElementById("grid");
+
+function render(){
+  grid.innerHTML="";
+  animals.forEach(a=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`
+      <img src="${a.img}">
+      <div class="name">${a.en}</div>
+    `;
+    card.onclick=()=>clickAnimal(a);
+    grid.appendChild(card);
+  });
+}
+
+function playSound(src){
+  const audio=new Audio(src);
+  audio.play();
+}
+
+// Get best Spanish voice
+function getSpanishVoice(){
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang.startsWith("es")) || voices[0];
+}
+
+// Get English voice
+function getEnglishVoice(){
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang.startsWith("en")) || voices[0];
+}
+
+// Speak with selected voice
+function speakWithVoice(text, voice){
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.voice = voice;
+  speech.rate = 0.9;
+  speech.pitch = 1.1;
+  speechSynthesis.speak(speech);
+}
+
+function clickAnimal(a){
+  speechSynthesis.cancel();
+
+  playSound(a.sound);
+
+  const enVoice = getEnglishVoice();
+  const esVoice = getSpanishVoice();
+
+  // English
+  speakWithVoice(a.en, enVoice);
+
+  // Spanish word
+  setTimeout(()=>{
+    speakWithVoice(a.es, esVoice);
+  }, 900);
+
+  // Narrator sentence
+  setTimeout(()=>{
+    speakWithVoice("Esto es un " + a.es, esVoice);
+  }, 1800);
+
+  // Game logic
+  if(a.en === correct){
+    stars++;
+    updateStats();
+    celebrate();
+
+    if(stars % 5 === 0){
+      level++;
+      document.getElementById("question").innerText="🎉 Level Up!";
+    }
+
+    setTimeout(next,2200);
+  }
+}
+function startGame(){
+  render();
+  next();
+}
+
+function next(){
+  const rand=animals[Math.floor(Math.random()*animals.length)];
+  correct=rand.en;
+
+  document.getElementById("question").innerText="Find: "+rand.es;
+  speak(rand.es,"es-ES");
+}
+
+
+function updateStats(){
+  document.getElementById("stars").innerText="⭐ "+stars;
+  document.getElementById("level").innerText="Level: "+level;
+}
+
+function celebrate(){
+  for(let i=0;i<20;i++){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.background=`hsl(${Math.random()*360},100%,50%)`;
+    document.body.appendChild(c);
+
+    setTimeout(()=>c.remove(),2000);
+  }
+}
+</script>
+
+</body>
+</html>
